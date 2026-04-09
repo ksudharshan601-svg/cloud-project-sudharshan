@@ -11,20 +11,12 @@ services:
     restart: unless-stopped
     ports:
       - "8000:8000"
-    environment:
-      - ENVIRONMENT=development
-      - ARGOCD_URL=${ARGOCD_URL:-http://argocd-server:8080}
-      - ARGOCD_USERNAME=${ARGOCD_USERNAME:-admin}
-      - ARGOCD_PASSWORD=${ARGOCD_PASSWORD:-admin}
-      - GIT_REPO_URL=${GIT_REPO_URL:-https://github.com/your-org/kubenexus-gitops.git}
-      - GIT_TOKEN=${GIT_TOKEN:-}
-      - GOOGLE_API_KEY=${GOOGLE_API_KEY:-}
-      - DATABASE_URL=sqlite:///./kubenexus.db
-      - REDIS_URL=redis://redis:6379
+    env_file:
+      - ./backend/.env
     volumes:
       - ./backend:/app
       - kubenexus-data:/app/data
-      - ${HOME}/.kube:/home/kubenexus/.kube:ro
+      # - ${HOME}/.kube:/home/kubenexus/.kube:ro  # Commented out for better cross-platform compatibility
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8000/api/v1/health"]
       interval: 30s
