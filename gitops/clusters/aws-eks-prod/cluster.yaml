@@ -1,0 +1,32 @@
+# KubeNexus Cluster Registration — AWS EKS Production
+# ArgoCD uses this to know the cluster exists in the control plane
+
+apiVersion: v1
+kind: Secret
+metadata:
+  name: aws-eks-prod-cluster
+  namespace: argocd
+  labels:
+    argocd.argoproj.io/secret-type: cluster
+    kubenexus/provider: aws
+    kubenexus/region: us-east-1
+    kubenexus/env: prod
+  annotations:
+    kubenexus/storage-class: gp3
+    kubenexus/ingress-class: alb
+    kubenexus/registered-by: kubenexus-control-plane
+type: Opaque
+stringData:
+  name: aws-eks-prod
+  server: "https://REPLACE_WITH_EKS_API_ENDPOINT.gr7.us-east-1.eks.amazonaws.com"
+  config: |
+    {
+      "awsAuthConfig": {
+        "clusterName": "kubenexus-prod",
+        "roleARN": "arn:aws:iam::123456789:role/ArgoCD-EKS-Access"
+      },
+      "tlsClientConfig": {
+        "insecure": false,
+        "caData": "REPLACE_WITH_BASE64_CA"
+      }
+    }

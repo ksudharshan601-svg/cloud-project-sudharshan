@@ -1,0 +1,55 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: nginx-demo-gcp-gke-prod
+  namespace: argocd
+  labels:
+    kubenexus/app: nginx-demo
+    kubenexus/cluster: gcp-gke-prod
+    kubenexus/env: prod
+    kubenexus/provider: gcp
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: kubenexus
+
+  source:
+    repoURL: https://github.com/your-org/kubenexus-gitops.git
+    targetRevision: main
+    path: environments/prod
+    kustomize:
+      patches:
+        # Override ingress class for GCP
+        - target:
+            kind: Ingress
+            name: nginx-demo
+          patch: |-
+            - op: replace
+              path: /spec/ingressClassName
+              value: gce
+        # Override LB annotations for GCP
+        - target:
+            kind: Service
+            name: nginx-demo
+          patch: |-
+            - op: add
+              path: /metadata/annotations
+              value:
+                cloud.google.com/load-balancer-type: "External"
+
+  destination:
+    server: https://REPLACE_GKE_API_ENDPOINT
+    namespace: demo
+
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+    retry:
+      limit: 5
+      backoff:
+        duration: 5s
+        factor: 2
+        maxDuration: 3m

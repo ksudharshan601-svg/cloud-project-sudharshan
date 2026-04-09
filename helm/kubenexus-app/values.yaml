@@ -1,0 +1,106 @@
+# ============================================================
+# KubeNexus App Helm Chart — Default Values
+# Override these values per environment / cloud provider
+# ============================================================
+
+# Global settings
+global:
+  # Cloud provider: aws | gcp | azure | on-prem
+  cloudProvider: aws
+  # Environment: dev | staging | prod
+  environment: prod
+
+# Application settings
+app:
+  name: kubenexus-app
+  namespace: default
+  replicas: 2
+
+  image:
+    repository: nginx
+    tag: "1.25-alpine"
+    pullPolicy: IfNotPresent
+
+  resources:
+    requests:
+      cpu: "50m"
+      memory: "64Mi"
+    limits:
+      cpu: "200m"
+      memory: "128Mi"
+
+  podAnnotations: {}
+
+  env: []
+  # - name: MY_ENV_VAR
+  #   value: "my-value"
+
+# Service configuration
+service:
+  type: LoadBalancer
+  port: 80
+  targetPort: 80
+
+  # Cloud-specific LoadBalancer annotations
+  # These are merged based on global.cloudProvider
+  annotations:
+    aws:
+      service.beta.kubernetes.io/aws-load-balancer-type: "nlb"
+      service.beta.kubernetes.io/aws-load-balancer-cross-zone-load-balancing-enabled: "true"
+    gcp:
+      cloud.google.com/load-balancer-type: "External"
+    azure:
+      service.beta.kubernetes.io/azure-load-balancer-resource-group: "my-rg"
+    on-prem: {}
+
+# Ingress configuration
+ingress:
+  enabled: true
+  host: "app.example.com"
+
+  # Ingress class per provider
+  classNames:
+    aws: alb
+    gcp: gce
+    azure: azure/application-gateway
+    on-prem: nginx
+
+  annotations:
+    aws:
+      alb.ingress.kubernetes.io/scheme: "internet-facing"
+      alb.ingress.kubernetes.io/target-type: "ip"
+    gcp: {}
+    azure: {}
+    on-prem:
+      nginx.ingress.kubernetes.io/rewrite-target: "/"
+
+# Persistent storage
+persistence:
+  enabled: false
+  size: 1Gi
+
+  # Storage class per provider
+  storageClasses:
+    aws: gp3
+    gcp: premium-rwo
+    azure: managed-premium
+    on-prem: local-path
+
+# Autoscaling
+autoscaling:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 10
+  targetCPUUtilizationPercentage: 70
+
+# Health checks
+healthCheck:
+  path: /
+  port: 80
+  initialDelaySeconds: 10
+  periodSeconds: 15
+
+# Pod disruption budget
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 1

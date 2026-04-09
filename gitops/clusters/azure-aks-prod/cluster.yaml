@@ -1,0 +1,25 @@
+apiVersion: v1
+kind: Secret
+metadata:
+  name: azure-aks-prod-cluster
+  namespace: argocd
+  labels:
+    argocd.argoproj.io/secret-type: cluster
+    kubenexus/provider: azure
+    kubenexus/region: eastus
+    kubenexus/env: prod
+  annotations:
+    kubenexus/storage-class: managed-premium
+    kubenexus/ingress-class: azure/application-gateway
+type: Opaque
+stringData:
+  name: azure-aks-prod
+  server: "https://REPLACE_WITH_AKS_API_ENDPOINT.hcp.eastus.azmk8s.io"
+  config: |
+    {
+      "bearerToken": "REPLACE_WITH_SERVICE_ACCOUNT_TOKEN",
+      "tlsClientConfig": {
+        "insecure": false,
+        "caData": "REPLACE_WITH_BASE64_CA"
+      }
+    }

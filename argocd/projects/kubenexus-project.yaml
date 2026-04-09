@@ -1,0 +1,80 @@
+# ============================================================
+# ArgoCD AppProject — KubeNexus Platform Project
+# Defines RBAC, allowed sources, and destination clusters
+# ============================================================
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: kubenexus
+  namespace: argocd
+  labels:
+    kubenexus/managed-by: control-plane
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  description: "KubeNexus — Unified Multi-Cloud Control Plane Project"
+
+  # Only allow deployments from the approved GitOps repository
+  sourceRepos:
+    - https://github.com/your-org/kubenexus-gitops.git
+    - https://charts.bitnami.com/bitnami
+    - https://prometheus-community.github.io/helm-charts
+
+  # Allow deployment to all registered clusters
+  destinations:
+    - server: https://kubernetes.default.svc      # Control-plane cluster
+      namespace: "*"
+    - server: https://*.gr7.us-east-1.eks.amazonaws.com  # AWS EKS
+      namespace: "*"
+    - server: https://*.hcp.eastus.azmk8s.io             # Azure AKS
+      namespace: "*"
+    - server: "*"                                         # All others
+      namespace: "demo,production,monitoring,platform"
+
+  # Kubernetes resource whitelist (what ArgoCD can deploy)
+  clusterResourceWhitelist:
+    - group: ""
+      kind: Namespace
+    - group: rbac.authorization.k8s.io
+      kind: ClusterRole
+    - group: rbac.authorization.k8s.io
+      kind: ClusterRoleBinding
+
+  namespaceResourceWhitelist:
+    - group: "*"
+      kind: "*"
+
+  # RBAC roles within the project
+  roles:
+    - name: platform-admin
+      description: Full access to all applications
+      policies:
+        - p, proj:kubenexus:platform-admin, applications, *, kubenexus/*, allow
+      groups:
+        - platform-team
+
+    - name: developer
+      description: Read-only + sync permissions
+      policies:
+        - p, proj:kubenexus:developer, applications, get, kubenexus/*, allow
+        - p, proj:kubenexus:developer, applications, sync, kubenexus/*, allow
+      groups:
+        - dev-team
+
+  # Orphan resource monitoring
+  orphanedResources:
+    warn: true
+
+  # Sync windows - prevent deployments during business hours on prod
+  syncWindows:
+    - kind: deny
+      schedule: "0 9-17 * * 1-5"   # Block Mon-Fri 9am-5pm UTC
+      duration: 8h
+      applications:
+        - "*-prod"
+      manualSync: true               # Allow manual overrides
+    - kind: allow
+      schedule: "0 18-23 * * *"     # Allow Mon-Sun 6pm-11pm UTC
+      duration: 5h
+      applications:
+        - "*"

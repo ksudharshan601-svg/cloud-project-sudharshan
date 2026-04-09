@@ -1,0 +1,54 @@
+# ============================================================
+# ArgoCD Application — nginx-demo → AWS EKS Production
+# ============================================================
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: nginx-demo-aws-eks-prod
+  namespace: argocd
+  labels:
+    kubenexus/app: nginx-demo
+    kubenexus/cluster: aws-eks-prod
+    kubenexus/env: prod
+    kubenexus/provider: aws
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+  annotations:
+    notifications.argoproj.io/subscribe.on-sync-succeeded.slack: platform-alerts
+    notifications.argoproj.io/subscribe.on-sync-failed.slack: platform-alerts
+spec:
+  project: kubenexus
+
+  source:
+    repoURL: https://github.com/your-org/kubenexus-gitops.git
+    targetRevision: main
+    path: environments/prod
+    # Kustomize config is auto-detected
+
+  destination:
+    server: https://REPLACE_EKS_API.gr7.us-east-1.eks.amazonaws.com
+    namespace: demo
+
+  syncPolicy:
+    automated:
+      prune: true          # Delete resources removed from Git
+      selfHeal: true       # Re-apply if drifted from Git state
+      allowEmpty: false    # Never sync empty manifests
+    syncOptions:
+      - CreateNamespace=true
+      - PrunePropagationPolicy=foreground
+      - RespectIgnoreDifferences=true
+    retry:
+      limit: 5
+      backoff:
+        duration: 5s
+        factor: 2
+        maxDuration: 3m
+
+  revisionHistoryLimit: 10
+
+  ignoreDifferences:
+    - group: apps
+      kind: Deployment
+      jsonPointers:
+        - /spec/replicas  # Allow HPA to manage replicas

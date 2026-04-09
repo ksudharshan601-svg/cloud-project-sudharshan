@@ -1,0 +1,114 @@
+version: "3.9"
+
+services:
+  # ─── Backend API ─────────────────────────────────────────────
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    image: kubenexus-backend:local
+    container_name: kubenexus-backend
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      - ENVIRONMENT=development
+      - ARGOCD_URL=${ARGOCD_URL:-http://argocd-server:8080}
+      - ARGOCD_USERNAME=${ARGOCD_USERNAME:-admin}
+      - ARGOCD_PASSWORD=${ARGOCD_PASSWORD:-admin}
+      - GIT_REPO_URL=${GIT_REPO_URL:-https://github.com/your-org/kubenexus-gitops.git}
+      - GIT_TOKEN=${GIT_TOKEN:-}
+      - DATABASE_URL=sqlite:///./kubenexus.db
+      - REDIS_URL=redis://redis:6379
+    volumes:
+      - ./backend:/app
+      - kubenexus-data:/app/data
+      - ${HOME}/.kube:/home/kubenexus/.kube:ro
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/v1/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    networks:
+      - kubenexus-net
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  # ─── Frontend UI ─────────────────────────────────────────────
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    image: kubenexus-frontend:local
+    container_name: kubenexus-frontend
+    restart: unless-stopped
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+    networks:
+      - kubenexus-net
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  # ─── Frontend Dev Server (hot-reload) ────────────────────────
+  frontend-dev:
+    image: node:20-alpine
+    container_name: kubenexus-frontend-dev
+    working_dir: /app
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    ports:
+      - "5173:5173"
+    environment:
+      - VITE_API_URL=http://localhost:8000/api/v1
+    command: sh -c "npm install && npm run dev -- --host 0.0.0.0"
+    profiles: ["dev"]          # Only start with: docker-compose --profile dev up
+    networks:
+      - kubenexus-net
+
+  # ─── Redis (caching, pub/sub) ────────────────────────────────
+  redis:
+    image: redis:7-alpine
+    container_name: kubenexus-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    command: redis-server --save 60 1 --loglevel warning
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    networks:
+      - kubenexus-net
+
+  # ─── ArgoCD (optional local install) ────────────────────────
+  # Uncomment to run ArgoCD locally via Docker (for testing)
+  # argocd-server:
+  #   image: quay.io/argoproj/argocd:v2.11.0
+  #   container_name: kubenexus-argocd
+  #   ports:
+  #     - "8080:8080"
+  #   command: argocd-server --insecure
+  #   networks:
+  #     - kubenexus-net
+
+volumes:
+  kubenexus-data:
+  redis-data:
+
+networks:
+  kubenexus-net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/16

@@ -1,0 +1,28 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: nginx-demo
+  namespace: demo
+  labels:
+    app: nginx-demo
+  # Ingress class and annotations are patched per provider via Kustomize overlays
+  annotations:
+    nginx.ingress.kubernetes.io/rewrite-target: /
+spec:
+  # ingressClassName is patched per cluster provider:
+  # AWS   → alb
+  # GCP   → gce
+  # Azure → azure/application-gateway
+  # Generic → nginx
+  ingressClassName: nginx
+  rules:
+    - host: nginx-demo.example.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: nginx-demo
+                port:
+                  number: 80

@@ -1,0 +1,37 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: nginx-demo
+  namespace: demo
+  labels:
+    app: nginx-demo
+  # LoadBalancer annotations are patched per provider via Kustomize
+  # AWS NLB / GCP GLB / Azure AGW
+spec:
+  type: LoadBalancer
+  selector:
+    app: nginx-demo
+  ports:
+    - name: http
+      port: 80
+      targetPort: 80
+      protocol: TCP
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: nginx-demo-html
+  namespace: demo
+data:
+  index.html: |
+    <!DOCTYPE html>
+    <html>
+    <head><title>KubeNexus Demo App</title></head>
+    <body style="font-family:sans-serif;background:#050a14;color:#f1f5f9;text-align:center;padding:60px">
+      <h1 style="font-size:3em;background:linear-gradient(135deg,#3b82f6,#a855f7);-webkit-background-clip:text;-webkit-text-fill-color:transparent">
+        ⎈ KubeNexus
+      </h1>
+      <p style="color:#94a3b8;font-size:1.2em">Running on <strong style="color:#60a5fa">CLUSTER_NAME</strong></p>
+      <p style="color:#475569">Deployed via ArgoCD GitOps</p>
+    </body>
+    </html>

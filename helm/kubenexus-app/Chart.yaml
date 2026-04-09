@@ -1,0 +1,16 @@
+apiVersion: v2
+name: kubenexus-app
+description: >
+  KubeNexus generic application chart — deploys any containerized application
+  across AWS EKS, GCP GKE, and Azure AKS with provider-specific abstractions.
+type: application
+version: 1.0.0
+appVersion: "1.0.0"
+keywords:
+  - kubenexus
+  - multi-cloud
+  - kubernetes
+  - gitops
+maintainers:
+  - name: KubeNexus Platform Team
+    email: platform@kubenexus.io
