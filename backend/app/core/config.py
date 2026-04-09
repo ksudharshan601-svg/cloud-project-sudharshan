@@ -38,6 +38,7 @@ class Settings(BaseSettings):
     AWS_REGION: str = "us-east-1"
     GCP_PROJECT: Optional[str] = None
     AZURE_SUBSCRIPTION_ID: Optional[str] = None
+    GOOGLE_API_KEY: Optional[str] = None
 
     class Config:
         env_file = ".env"

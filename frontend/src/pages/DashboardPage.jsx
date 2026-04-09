@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { Server, Rocket, GitBranch, Zap, TrendingUp, Clock, CheckCircle, AlertTriangle } from 'lucide-react'
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts'
-import { healthApi, clustersApi, appsApi } from '../api/client'
+import { healthApi, clustersApi, appsApi, aiApi } from '../api/client'
 import StatusBadge from '../components/StatusBadge'
 import ProviderBadge from '../components/ProviderBadge'
 import Topbar from '../components/Topbar'
@@ -37,12 +37,27 @@ export default function DashboardPage({ onNavigate }) {
   const [metrics, setMetrics]   = useState(null)
   const [clusters, setClusters] = useState([])
   const [apps, setApps]         = useState([])
+  const [aiInsight, setAiInsight] = useState('')
+  const [aiLoading, setAiLoading] = useState(false)
 
   useEffect(() => {
     healthApi.metrics().then(r => setMetrics(r.data)).catch(() => {})
     clustersApi.list().then(r => setClusters(r.data)).catch(() => {})
     appsApi.list().then(r => setApps(r.data)).catch(() => {})
   }, [])
+
+  const fetchAIInsights = async (clusterName) => {
+    if (!clusterName) return
+    setAiLoading(true)
+    try {
+        const { data } = await aiApi.getInsights(clusterName)
+        setAiInsight(data.insights)
+    } catch (err) {
+        setAiInsight("Unable to fetch AI insights. Ensure your GOOGLE_API_KEY is valid.")
+    } finally {
+        setAiLoading(false)
+    }
+  }
 
   const clusterStats = metrics?.clusters || { total: 3, active: 3, syncing: 0, error: 0 }
   const appStats     = metrics?.applications || { total: 6, synced: 4, out_of_sync: 1, degraded: 0 }
@@ -127,6 +142,40 @@ export default function DashboardPage({ onNavigate }) {
               ))}
             </div>
           </div>
+        </div>
+
+        {/* ── AI Insights Row ────────────────────────────────────────── */}
+        <div className="card ai-card" style={{ padding: 'var(--space-lg)', marginBottom: 'var(--space-xl)', border: '1px solid var(--accent-purple)', background: 'linear-gradient(135deg, rgba(139, 92, 246, 0.05), transparent)' }}>
+            <div className="section-header">
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                    <div className="ai-pulse" style={{ width: 12, height: 12, borderRadius: '50%', background: 'var(--accent-purple)', boxShadow: '0 0 10px var(--accent-purple)' }} />
+                    <div className="section-title">KubeNexus AI Advisor</div>
+                </div>
+                <span className="badge badge-purple" style={{ textTransform: 'uppercase', fontSize: 10 }}>Powered by Gemini 1.5</span>
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: '250px 1fr', gap: 'var(--space-lg)', marginTop: 'var(--space-md)' }}>
+                <div>
+                    <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginBottom: 8 }}>Select cluster for analysis:</div>
+                    <select className="input" style={{ width: '100%', padding: '8px' }} onChange={(e) => fetchAIInsights(e.target.value)}>
+                        <option value="">Choose cluster...</option>
+                        {clusters.map(c => <option key={c.name} value={c.name}>{c.display_name}</option>)}
+                        {!clusters.length && <option value="aws-eks-prod">AWS EKS Production</option>}
+                    </select>
+                </div>
+                <div style={{ background: 'rgba(0,0,0,0.2)', padding: 'var(--space-md)', borderRadius: 8, minHeight: 80 }}>
+                    {aiLoading ? (
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 10, color: 'var(--text-muted)', fontSize: 13 }}>
+                            <div className="spinner-small" /> Analyzing cluster telemetry...
+                        </div>
+                    ) : aiInsight ? (
+                        <div style={{ fontSize: 13, color: 'var(--text-primary)', whiteSpace: 'pre-line' }}>{aiInsight}</div>
+                    ) : (
+                        <div style={{ color: 'var(--text-muted)', fontSize: 13, fontStyle: 'italic' }}>
+                            Select a cluster to generate real-time AI recommendations and health optimization insights.
+                        </div>
+                    )}
+                </div>
+            </div>
         </div>
 
         {/* ── Bottom Row ──────────────────────────────────────── */}

@@ -8,7 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 import uvicorn
 
-from app.routers import clusters, applications, deployments, health, gitops
+from app.routers import clusters, applications, deployments, health, gitops, ai
 from app.core.config import settings
 from app.core.logger import logger
 
@@ -35,6 +35,7 @@ app.include_router(clusters.router, prefix="/api/v1/clusters", tags=["Clusters"]
 app.include_router(applications.router, prefix="/api/v1/apps", tags=["Applications"])
 app.include_router(deployments.router, prefix="/api/v1/deployments", tags=["Deployments"])
 app.include_router(gitops.router, prefix="/api/v1/gitops", tags=["GitOps"])
+app.include_router(ai.router, prefix="/api/v1/ai", tags=["AI"])
 
 
 @app.on_event("startup")

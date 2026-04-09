@@ -48,6 +48,12 @@ export const gitopsApi = {
   repoStructure: ()    => api.get('/gitops/repo/structure'),
 }
 
+// ── AI ───────────────────────────────────────────────────────
+export const aiApi = {
+  getInsights: (cluster) => api.get(`/ai/insights/${cluster}`),
+  optimize:    (data)    => api.post('/ai/optimize', data),
+}
+
 // ── Health ───────────────────────────────────────────────────
 export const healthApi = {
   check:   () => api.get('/health'),
